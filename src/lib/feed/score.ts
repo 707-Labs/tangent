@@ -104,12 +104,20 @@ export function specificity(candidate: Candidate): number {
 const TIME_DIVISION = /^(?:(?:first|second|third|fourth|fifth|sixth|seventh|eighth|last|earliest|latest|final|current|middle|early|late|oldest|youngest|and)[ ,–-]+)+(?:geologic(?:al)? )?(?:age|stage|epoch|period|era|eon)\b/i;
 const GLOSSARY = /^(?:system (?:that relates|of classification)|sequence of rock layers laid down|term (?:used|for|denoting)|unit of (?:time|measurement)|taxonomic rank)\b/i;
 
+const RANGE_DESCRIPTION = /^(?:country\b|oceanic division\b)|\bocean on earth\b/i;
+const DISTRIBUTION = /\b(?:found in|native to|distributed (?:in|across)|ranges? from)\b/i;
+const EXPLANATION = /\b(?:because|depends? on|enables?|allow(?:s|ed)? .{1,40} to|led to|result(?:s|ed) in)\b/i;
+
 function automaticLinkAdjustment(candidate: Candidate): number {
 	const description = candidate.description ?? '';
 	if (TIME_DIVISION.test(description) || GLOSSARY.test(description)) return -3;
 	// Prose supplies a reason to follow this link. Table/navbox neighbours
 	// remain available when a page offers few grounded alternatives.
-	return candidate.context ? 0.8 : 0;
+	const evidence = candidate.context;
+	if (!evidence) return 0;
+	const beforeLink = evidence.sentence.slice(0, evidence.sentence.indexOf(evidence.anchor));
+	if (RANGE_DESCRIPTION.test(description) && DISTRIBUTION.test(beforeLink)) return -2;
+	return EXPLANATION.test(beforeLink) ? 1.8 : 0.8;
 }
 
 /** Unique shared members between a candidate's token set and a run accumulation. */

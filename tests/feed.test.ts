@@ -82,6 +82,13 @@ describe('scoreCandidate', () => {
 			expect(scoreCandidate(boundary, context({ noSurprise: true }))).toBeGreaterThan(scoreCandidate(boundary, context()));
 		});
 
+		it('distinguishes a creature’s range from an event involving the same ocean', () => {
+			const ocean = candidate({ title: 'Pacific Ocean', description: 'Largest ocean on Earth' });
+			const score = (sentence: string) => scoreCandidate({ ...ocean, context: { anchor: 'Pacific', sentence } }, context());
+			expect(score('They are found in tide pools throughout the Pacific Ocean.')).toBeLessThan(
+				score('The Pacific Ocean filled the basin.'));
+		});
+
 		it('rewards a lead image', () => {
 			const withImage = scoreCandidate(candidate(), context());
 			const without = scoreCandidate(candidate({ thumbnail: null }), context());
