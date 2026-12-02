@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const { actionGet } = vi.hoisted(() => ({ actionGet: vi.fn() }));
 vi.mock('../src/lib/wikipedia/client', () => ({ actionGet }));
 
-import { fetchExploreCandidates, fetchRelated } from '../src/lib/wikipedia/action';
+import { extractLeadLinks, fetchExploreCandidates, fetchRelated } from '../src/lib/wikipedia/action';
 
 function page(title: string, index: number, overrides: Record<string, unknown> = {}) {
 	return { pageid: index, ns: 0, title, index, description: `about ${title}`, ...overrides };
@@ -274,4 +274,11 @@ describe('fetchExploreCandidates', () => {
 		expect(searchCall?.[1]).toBeInstanceOf(AbortSignal);
 		expect(relatedCategoryCall?.[1]).toBe(searchCall?.[1]);
 	});
+});
+
+it('keeps a quotation from the linked sentence, skips footnotes and leaves table links unquoted', () => {
+	const parsed = extractLeadLinks('<table><a href="/wiki/Year">date</a></table><p>A ship sank. The <a href="/wiki/Wreck"><i>wreck</i></a> was found in 1901.<sup class="reference">[1]</sup> Its cargo survived.</p>', 'Source');
+	expect([...parsed.keys()]).toEqual(['Wreck', 'Year']);
+	expect(parsed.get('Wreck')).toEqual({anchor: 'wreck', sentence: 'The wreck was found in 1901.'});
+	expect(parsed.get('Year')).toBeUndefined();
 });

@@ -38,7 +38,13 @@ export interface Article {
  * `relation` encodes the hybrid strategy: a real outbound `link`, or a `related`
  * page surfaced by `morelike` when an article has no good outbound links.
  */
+export interface LinkContext {
+	anchor: string;
+	sentence: string;
+}
+
 export interface Candidate {
+	context?: LinkContext;
 	title: string;
 	description: string | null;
 	thumbnail: Thumbnail | null;

@@ -444,7 +444,7 @@ class FeedState {
 					: tip.article.title;
 				const built = this.#card(
 					cardResult.data,
-					{ fromTitle, relation, runStart: selection.runReset },
+					{ fromTitle, relation, runStart: selection.runReset, because: fromTitle === tip.article.title ? selection.candidate.context : undefined },
 					selection.candidate.categories
 				);
 				if (selection.surprised || selection.drifted) {
@@ -605,7 +605,7 @@ class FeedState {
 		return {
 			id: node.id,
 			article,
-			connection: { fromTitle: node.fromTitle, relation: node.relation, runStart: node.runStart }
+			connection: { because: node.because, fromTitle: node.fromTitle, relation: node.relation, runStart: node.runStart }
 		};
 	}
 
@@ -615,6 +615,7 @@ class FeedState {
 			title: card.article.title,
 			relation: card.connection.relation,
 			fromTitle: card.connection.fromTitle,
+			because: card.connection.because,
 			// Tangents re-root by default; isDetour is only set after the fact by
 			// heal() when the user fast-skips one.
 			isDetour: false,

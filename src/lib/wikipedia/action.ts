@@ -156,7 +156,7 @@ async function withCategories(candidates: Candidate[], signal?: AbortSignal): Pr
  * connections a curious reader would actually click — unlike `generator=links`,
  * which returns links alphabetically (so a cap only ever sees A/B/C titles).
  */
-async function fetchLeadLinkTitles(title: string): Promise<string[]> {
+async function fetchLinkContexts(title: string) {
 	const data = await actionGet<ParseResponse>({
 		action: 'parse',
 		page: title,
@@ -168,7 +168,10 @@ async function fetchLeadLinkTitles(title: string): Promise<string[]> {
 
 	const text = data.parse?.text;
 	const html = typeof text === 'string' ? text : (text?.['*'] ?? '');
-	if (!html) return [];
+	return extractLeadLinks(html, title);
+}
+
+export function extractLeadLinks(html: string, title: string) {
 
 	// The section-0 parse appends the article's citation list (<ol class="references">).
 	// Its <cite> links — identifier stubs (Doi/Hdl/ISSN), journals, authors, publishers —
@@ -178,27 +181,30 @@ async function fetchLeadLinkTitles(title: string): Promise<string[]> {
 		.replace(/<ol\b[^>]*class="[^"]*\breferences\b[^"]*"[\s\S]*?<\/ol>/gi, '')
 		.replace(/<sup\b[^>]*class="[^"]*\breference\b[^"]*"[\s\S]*?<\/sup>/gi, '');
 
-	const seen = new Set<string>();
-	const ordered: string[] = [];
-	const collect = (fragment: string) => {
-		const anchor = /<a\b[^>]*?\shref="([^"]+)"/g;
-		let match: RegExpExecArray | null;
-		while ((match = anchor.exec(fragment)) !== null) {
+	const ordered = new Map<string, Candidate['context']>();
+	const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
+	const textOf = (fragment: string) => fragment.replace(/<[^>]*>/g, '')
+		.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, key: string) =>
+			({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' })[key] ?? '');
+	const anchors = /<a\b[^>]*?\shref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+	for (const [paragraph] of body.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)) {
+		const plain = textOf(paragraph);
+		const sentences = [...segmenter.segment(plain)];
+		for (const match of paragraph.matchAll(anchors)) {
 			const linked = articleTitleFromHref(match[1]);
-			if (!linked || linked === title || /\(disambiguation\)$/i.test(linked)) continue;
-			if (!seen.has(linked)) {
-				seen.add(linked);
-				ordered.push(linked);
-			}
+			if (!linked || linked === title || ordered.has(linked) || /\(disambiguation\)$/i.test(linked)) continue;
+			const offset = textOf(paragraph.slice(0, match.index)).length;
+			const anchor = textOf(match[2]).replace(/\s+/g, ' ').trim();
+			const sentence = sentences.find((s) => s.index <= offset && offset < s.index + s.segment.length)
+				?.segment.replace(/\s+/g, ' ').trim();
+			ordered.set(linked, sentence && anchor && sentence.includes(anchor) && sentence.length <= 420 ? { anchor, sentence } : undefined);
 		}
-	};
-
-	// Prose paragraphs first, then everything else (infobox/taxobox, lists). This ranks
-	// an article's narrative links above its infobox links — e.g. Octopus leads with
-	// Mollusc/Cephalopod/Squid, not the taxobox's geological periods.
-	const prose = (body.match(/<p\b[\s\S]*?<\/p>/gi) ?? []).join('\n');
-	collect(prose);
-	collect(body);
+	}
+	// Keep non-prose links as candidates without manufacturing a quotation.
+	for (const match of body.matchAll(anchors)) {
+		const linked = articleTitleFromHref(match[1]);
+		if (linked && linked !== title && !ordered.has(linked) && !/\(disambiguation\)$/i.test(linked)) ordered.set(linked, undefined);
+	}
 	return ordered;
 }
 
@@ -313,10 +319,11 @@ async function fetchHybrid(title: string): Promise<Candidate[]> {
  * set for stubs or parse misses, so the rabbit hole never dead-ends.
  */
 export async function fetchExploreCandidates(title: string): Promise<Candidate[]> {
-	const leadTitles = await fetchLeadLinkTitles(title);
+	const links = await fetchLinkContexts(title);
+	const leadTitles = [...links.keys()];
 	const metadata = (await metadataByTitles(leadTitles)).filter(
 		(c) => !c.isDisambiguation && c.title !== title
-	);
+	).map((c) => ({ ...c, context: links.get(leadTitles[c.position]) }));
 	if (metadata.length >= MIN_EXPLORE) {
 		// Lead categories and lateral search are independent. Enrich both at once
 		// so a cold next-card request doesn't pay their latencies sequentially.

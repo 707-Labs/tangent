@@ -161,8 +161,12 @@ export function curiosity(candidate: Candidate): number {
 	return Math.min(1.4, patternScore(candidateText(candidate), CURIOSITY_PATTERNS));
 }
 
+export function intrigueText(text: string): number {
+	return Math.min(1.4, patternScore(text, CURIOSITY_PATTERNS)) + patternScore(text, INTRIGUE_PATTERNS);
+}
+
 export function intrigue(candidate: Candidate): number {
 	const text = candidateText(candidate);
 	const titleBoost = HOOKY_TITLE.test(candidate.title) ? 0.35 : 0;
-	return Math.min(2.6, curiosity(candidate) + patternScore(text, INTRIGUE_PATTERNS) + titleBoost);
+	return Math.min(2.6, intrigueText(text) + titleBoost);
 }
