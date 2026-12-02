@@ -9,13 +9,16 @@
 	import { reader } from '$lib/reader/readerState.svelte';
 	import { loadTrail, saveTrail } from '$lib/feed/trail';
 	import type { FeedCard } from '$lib/feed/types';
-	import { randomSeed } from '$lib/seeds';
+	import type { PageData } from './$types';
+	import { cardUrl } from '$lib/feed/cardUrl';
 	import ArticleCard from '$lib/components/ArticleCard.svelte';
 	import TangentDivider from '$lib/components/TangentDivider.svelte';
 	import FootLine from '$lib/components/FootLine.svelte';
 	import ArticleReader from '$lib/components/ArticleReader.svelte';
 	import { provideCardJump } from '$lib/components/TrailHistory.svelte';
 	import SkeletonCard from '$lib/components/SkeletonCard.svelte';
+
+	let { data }: { data: PageData } = $props();
 
 	// Shallow history retains Kit's loaded page URL, which can differ from the
 	// address bar on a cross-route Back. The address bar identifies this tangent.
@@ -51,13 +54,13 @@
 				if (cancelled) return;
 				if (!ok) {
 					if (seed) feed.start(seed);
-					else if (feed.status === 'idle') feed.start(randomSeed().title);
+					else if (feed.status === 'idle') feed.start(data.homeSeed);
 				}
 			} else {
 				if (seed) {
 					if (seed !== feed.seedTitle) feed.start(seed);
 				} else if (feed.status === 'idle' && feed.cards.length === 0) {
-					feed.start(randomSeed().title);
+					feed.start(data.homeSeed);
 				}
 			}
 		})());
@@ -353,6 +356,9 @@
 </script>
 
 <svelte:head>
+	{#if !page.url.searchParams.has('resume') && !page.url.searchParams.has('card')}
+		<link rel="preload" as="fetch" crossorigin="anonymous" href={cardUrl(seedParam || data.homeSeed, true)} />
+	{/if}
 	<title>{feed.displayTitle ? `${feed.displayTitle} · Tangent` : 'Tangent'}</title>
 </svelte:head>
 
@@ -381,7 +387,7 @@
 	</div>
 {:else}
 	<div class="space-y-5">
-		{#each feed.cards as card (card.id)}
+		{#each feed.cards as card, index (card.id)}
 			{@const sourceId = sourceIdByCard.get(card.id)}
 			{#if card.connection.relation === 'surprise' || card.drifted}
 				<TangentDivider department={card.department} direction={card.direction} />
@@ -390,6 +396,7 @@
 				<ArticleCard
 					{card}
 					showImage={imageCardIds.has(card.id)}
+					firstInFeed={index === 0}
 					onImageExhausted={imageExhausted}
 					onBranch={handleBranch}
 					onRead={handleRead}
