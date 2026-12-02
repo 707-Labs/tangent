@@ -21,6 +21,29 @@ function deferred<T>() {
 describe('dive loading', () => {
 	afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
+	it('reveals the second readable card while the following link lookup is pending', async () => {
+		vi.stubGlobal('$state', <T>(value: T) => value);
+		const firstLinks = deferred<Response>();
+		const followingLinks = deferred<Response>();
+		vi.stubGlobal('fetch', vi.fn((url: string) => {
+			if (url.startsWith('/api/links?from=Seed')) return firstLinks.promise;
+			if (url.startsWith('/api/links')) return followingLinks.promise;
+			const title = new URL(url, 'http://localhost').searchParams.get('title')!;
+			return Promise.resolve(Response.json({ article: article(title) }));
+		}));
+		const { feed } = await import('../src/lib/feed/feedState.svelte');
+		await feed.start('Seed');
+		const reveal = feed.more();
+		try {
+			firstLinks.resolve(Response.json({ candidates: [{ title: 'Neighbor', description: 'A linked subject',
+				thumbnail: null, categories: [], relation: 'link', isDisambiguation: false, position: 0 }] }));
+			await vi.waitFor(() => expect(feed.cards[1]?.article.extract).toBe('Resolved Neighbor'));
+		} finally {
+			followingLinks.resolve(Response.json({ candidates: [] }));
+			await reveal;
+		}
+	});
+
 	it.each(['success', 'failure'] as const)('ignores a stale seed %s after a newer seed resolves', async (outcome) => {
 		vi.stubGlobal('$state', <T>(value: T) => value);
 		const stale = deferred<Response>();
