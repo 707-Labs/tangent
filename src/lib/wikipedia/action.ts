@@ -1,3 +1,4 @@
+import { decodeQuoteEntities, readableQuote } from './quote';
 import type { Candidate, SearchResult, Thumbnail } from './types';
 import { actionGet } from './client';
 import { articleTitleFromHref } from './links';
@@ -184,12 +185,8 @@ export function extractLeadLinks(html: string, title: string) {
 
 	const ordered = new Map<string, Candidate['context']>();
 	const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
-	const textOf = (fragment: string) => fragment.replace(/<[^>]*>/g, '')
-		.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, code: string) => {
-			const point = code[0].toLowerCase() === 'x' ? parseInt(code.slice(1), 16) : Number(code);
-			return point <= 0x10ffff ? String.fromCodePoint(point) : '';
-		})
-		.replace(/[\u200b\u2060]/g, '')
+	const textOf = (fragment: string) => decodeQuoteEntities(fragment.replace(/<[^>]*>/g, ''))
+
 		.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, key: string) =>
 			({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' })[key] ?? '');
 	const anchors = /<a\b[^>]*?\shref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -202,8 +199,9 @@ export function extractLeadLinks(html: string, title: string) {
 			const offset = textOf(paragraph.slice(0, match.index)).length;
 			const anchor = textOf(match[2]).replace(/\s+/g, ' ').trim();
 			const sentence = sentences.find((s) => s.index <= offset && offset < s.index + s.segment.length)
-				?.segment.replace(/\s*\(\s*\/[^()/]+\/[^()]*\)/g, '').replace(/\s+/g, ' ').trim();
-			ordered.set(linked, sentence && anchor && sentence.includes(anchor) && sentence.length <= 420 ? { anchor, sentence } : undefined);
+				?.segment.replace(/\s+/g, ' ').trim();
+			const quote = sentence && anchor ? readableQuote({ anchor, sentence }) : undefined;
+			ordered.set(linked, quote && quote.sentence.length <= 420 ? quote : undefined);
 		}
 	}
 	// Keep non-prose links as candidates without manufacturing a quotation.
