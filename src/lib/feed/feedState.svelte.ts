@@ -74,6 +74,7 @@ class FeedState {
 	#branching = false;
 	/** Serializes builds so each one sees a consistent chain tip. */
 	#tail: Promise<boolean> = Promise.resolve(false);
+	#buildingToken = -1;
 	/**
 	 * Monotonically incremented on start(), rehydrate(), and deliberate dives.
 	 * Async operations capture the token at entry and bail if it changed —
@@ -132,7 +133,7 @@ class FeedState {
 		if (this.status === 'exhausted' || this.status === 'loading') return;
 		if (this.cards.at(-1)?.pending) return;
 		const token = this.#abortToken;
-		if (this.#buffer.length === 0) await this.#buildNext();
+		const built = this.#buffer.length > 0 || await this.#buildNext();
 		if (token !== this.#abortToken) return;
 
 		const next = this.#buffer.shift();
@@ -142,7 +143,7 @@ class FeedState {
 			this.trail = [...this.trail, this.#trailNode(next)];
 			if (browser) saveTrail(this.seedTitle ?? '', this.trail);
 			void this.#refill();
-		} else if (this.cards.length > 0) {
+		} else if (!built && this.cards.length > 0 && this.status === 'ready') {
 			this.status = 'exhausted';
 		}
 	}
@@ -409,9 +410,15 @@ class FeedState {
 	/** Serialized: build one card from the chain tip and push it to the buffer. */
 	#buildNext(): Promise<boolean> {
 		const token = this.#abortToken;
-		const run = this.#tail.then(() => token === this.#abortToken ? this.#doBuild(token) : false);
-		this.#tail = run.catch(() => false);
-		return run;
+		// A scroll and the background prefetch want the same next card. Sharing
+		// this build lets the reader see it before we fetch the following one.
+		if (this.#buildingToken === token) return this.#tail;
+		this.#buildingToken = token;
+		this.#tail = this.#tail
+			.then(() => token === this.#abortToken ? this.#doBuild(token) : false)
+			.finally(() => { if (this.#buildingToken === token) this.#buildingToken = -1; })
+			.catch(() => false);
+		return this.#tail;
 	}
 
 	async #doBuild(token: number): Promise<boolean> {
@@ -433,7 +440,7 @@ class FeedState {
 			const selection = selectNext(linksResult.data, this.#context({ blocked }));
 			if (!selection) return false;
 
-			const cardResult = await fetchCardApi(selection.candidate.title);
+			const cardResult = await fetchCardApi(selection.candidate.title, this.cards.length === 1 && this.#buffer.length === 0);
 			if (token !== this.#abortToken) return false;
 			if (cardResult.ok) {
 				const relation: Relation = selection.surprised ? 'surprise' : selection.candidate.relation;

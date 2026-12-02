@@ -214,7 +214,21 @@ export function scoreCandidate(candidate: Candidate, ctx: EngineContext): number
 	const prominence = FEED.positionWeight * Math.exp(-position / FEED.positionHalfLife);
 	const genericOpening = ctx.stepIndex === 1 && candidate.relation === 'link' && specificity(candidate) < 0;
 	score += genericOpening ? prominence * 0.5 : prominence;
-	if (isSeedRestatement(candidate, ctx)) score += FEED.seedRestatementPenalty;
+	if (isSeedRestatement(candidate, ctx)) {
+		score += FEED.seedRestatementPenalty;
+	} else if (ctx.stepIndex === 1 && !ctx.noSurprise && candidate.relation === 'link' && candidate.context) {
+		// A dated empire can outrank the subject itself on intrinsic interest.
+		// Prefer an opening with evidence on both sides of the link.
+		const seed = tokenSet(ctx.seenTitles.values().next().value);
+		const topic = tokenSet([candidate.title, candidate.description, ...(candidate.categories ?? [])].join(' '));
+		if (sharedCount(topic, seed) > 0) {
+			score += FEED.openingSubjectBonus;
+		} else {
+			// Keep the penalty for generic concepts. A date or a capitalized
+			// name alone is weaker evidence for a first step than a later detour.
+			score -= 0.5 * FEED.specificityWeight * Math.max(0, specificity(candidate)) / (1 + relevance);
+		}
+	}
 
 	// Dampen politics, matching title + description + (when present) categories.
 	if (isPoliticalCandidate(candidate)) score += FEED.politicalPenalty;

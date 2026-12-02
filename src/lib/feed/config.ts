@@ -63,6 +63,8 @@ export const FEED = {
 	 * Explicit related steering is exempt. This is a conservative prior, not an
 	 * engagement-tuned weight. */
 	seedRestatementPenalty: -1.6,
+	/** Documented opening link whose destination also names a seed topic. */
+	openingSubjectBonus: 2.4,
 	/**
 	 * Per-token penalty for overlapping with the current run's tokens, applied ONLY
 	 * at a run break — it pushes the tangent pool out of the neighborhood the run
