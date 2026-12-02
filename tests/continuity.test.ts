@@ -40,6 +40,9 @@ describe('tangent continuity', () => {
  it('rejects malformed or oversized stored navigation and survives unavailable storage', () => {
  expect(validTrail([{...node,relation:'broken'}])).toBeNull();
  expect(validTrail(Array(301).fill(node))).toBeNull();
+ expect(validTrail([{...node,because:{sentence:7,anchor:'seven'}}])).toBeNull();
+ const sourced = {...node,because:{anchor:'seven',sentence:'There were seven.'}};
+ expect(validTrail([sourced])).toEqual([sourced]);
  const storage=memory(); storage.setItem('tangent-recent-v1','{broken'); expect(loadRecent(storage)).toEqual([]);
  expect(locationFromUrl(new URL('https://tangent.page/?reader='+ 'x'.repeat(501))).reader).toBeNull();
  });

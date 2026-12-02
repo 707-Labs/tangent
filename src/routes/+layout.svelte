@@ -16,8 +16,10 @@
 	import { savedArticles } from '$lib/saved/saved.svelte';
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import ProfilePanel from '$lib/components/ProfilePanel.svelte';
+	import Drawer from '$lib/components/Drawer.svelte';
+	import TrailHistory from '$lib/components/TrailHistory.svelte';
 	import AccountPanel from '$lib/components/AccountPanel.svelte';
-	import { SlidersHorizontal, Plus, Waypoints, Star, UserRound } from '@lucide/svelte';
+	import { SlidersHorizontal, Plus, Star, UserRound } from '@lucide/svelte';
 	import { profile } from '$lib/engagement/profile.svelte';
 	import { reader } from '$lib/reader/readerState.svelte';
 	import { auth } from '$lib/auth/authState.svelte';
@@ -64,6 +66,7 @@
 	});
 
 	let profileOpen = $state(false);
+	let trailOpen = $state(false);
 	let accountOpen = $state(false);
 	let header = $state<HTMLElement | null>(null);
 	let headerHeight = $state<number | null>(null);
@@ -85,6 +88,11 @@
 	const shellWidth = $derived(isMap ? 'max-w-none' : page.url.pathname === '/' && reader.isOpen ? 'max-w-2xl lg:max-w-7xl' : 'max-w-2xl');
 </script>
 
+{#if trailOpen}
+	<Drawer title="Trail" closeLabel="Close trail" onClose={() => trailOpen = false}>
+		{#snippet children(close)}<TrailHistory onNavigate={close} />{/snippet}
+	</Drawer>
+{/if}
 {#if savedArticles.isOpen}<SavedPanel onOpen={(title) => { if (page.url.pathname === '/' || page.url.pathname === '/graph') reader.open(title); else void goto(`/?seed=${encodeURIComponent(title)}&reader=${encodeURIComponent(title)}`); }} />{/if}
 
 <!-- overflow-x: clip keeps any over-wide descendant from widening the document. Unlike
@@ -100,7 +108,7 @@
 		     than the viewport's. DESIGN.md (Layout & Navigation) lists the rules new
 		     header items follow so the row degrades instead of overflowing. -->
 		<div
-			class="@container/header-row mx-auto flex w-full items-center gap-3 px-4 py-3
+			class="@container/header-row mx-auto flex w-full items-center gap-1 px-2 py-2 sm:gap-3 sm:px-4 sm:py-3
 				transition-[max-width] duration-200 ease-out {shellWidth}"
 		>
 			<!-- The brand slot gets only the width the actions leave over, so the wordmark is
@@ -119,21 +127,12 @@
 			<!-- Actions keep their natural width and wrap onto a second line rather than
 			     overflow when the row cannot hold them. -->
 			<div class="flex min-w-0 flex-wrap items-center justify-end gap-1 @min-[38rem]/header-row:gap-2">
-				<!-- Graph: the explorable canvas. Seeds itself from the feed's chain tip
-				     (persisted trail), so mid-feed it opens the map of where you are. -->
-				<a
-					href="/graph"
-					aria-label="Explore the article graph"
-					title="Explore the article graph"
-					aria-current={page.url.pathname === '/graph' ? 'page' : undefined}
-					class="icon-btn hidden items-center justify-center rounded-full p-1.5 @min-[38rem]/header-row:inline-flex
-						transition-colors hover:bg-surface-2 hover:text-ink
-						{page.url.pathname === '/graph' ? 'text-ink' : 'text-muted'}"
-				>
-					<!-- Nodes joined by edges — the knowledge-graph glyph, same geometric
-					     vocabulary as the relation icons. -->
-					<Waypoints class="size-5" aria-hidden="true" />
-				</a>
+				<nav aria-label="Explore" class="flex items-center rounded-full border border-hair p-0.5 text-xs">
+					{#each [['/', 'Feed'], ['/graph', 'Atlas']] as [href, label]}
+						<a {href} aria-current={page.url.pathname === href ? 'page' : undefined} class="rounded-full px-2 py-2 {page.url.pathname === href ? 'bg-surface-2 text-ink' : 'text-muted'}">{label}</a>
+					{/each}
+				</nav>
+				<button type="button" aria-haspopup="dialog" onclick={() => trailOpen = true} class="rounded-full px-2 py-2 text-xs text-muted">Trail</button>
 
 				<button type="button" onclick={() => savedArticles.open()} aria-label="Saved articles" title="Saved articles" class="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"><Star class="size-5" aria-hidden="true" /></button>
 
@@ -147,8 +146,8 @@
 					class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-2 text-sm
 						font-medium text-ink transition-colors hover:bg-surface-2"
 				>
-					<UserRound class="size-5 @min-[16rem]/header-row:hidden" aria-hidden="true" />
-					<span class="sr-only @min-[16rem]/header-row:not-sr-only">{auth.isAuthed ? 'Account' : 'Sign in'}</span>
+					<UserRound class="size-5 @min-[30rem]/header-row:hidden" aria-hidden="true" />
+					<span class="sr-only @min-[30rem]/header-row:not-sr-only">{auth.isAuthed ? 'Account' : 'Sign in'}</span>
 				</button>
 
 				<!-- Settings includes feed preferences and appearance. -->
@@ -177,7 +176,7 @@
 				<!-- Read-fill primary pill (Ben's NewTangent kind): parchment fill with
 				     surface-2 text. The read/surface-2 pair inverts naturally in light
 				     themes, which is exactly his NewTangentLight colorway. On rows narrower
-				     than 24rem it is icon-only; the aria-label keeps the accessible name. -->
+				     than 32rem it is icon-only; the aria-label keeps the accessible name. -->
 				<a
 					href="/start"
 					data-cta
@@ -187,7 +186,7 @@
 						hover:opacity-90 active:scale-95"
 				>
 					<Plus class="size-4" aria-hidden="true" />
-					<span class="hidden @min-[24rem]/header-row:inline">New tangent</span>
+					<span class="hidden @min-[32rem]/header-row:inline">New tangent</span>
 				</a>
 			</div>
 		</div>

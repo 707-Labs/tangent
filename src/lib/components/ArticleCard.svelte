@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { articleHook } from "$lib/feed/hook";
 	import type { FeedCard } from '$lib/feed/types';
 	import { Star, BookOpen, LoaderCircle, ArrowRight, Ellipsis } from '@lucide/svelte';
 	import type { Candidate } from '$lib/wikipedia/types';
@@ -174,6 +175,7 @@
 			recordDwell(dwell.finish(performance.now()));
 		};
 	});
+	const hook = $derived(articleHook(article.extract));
 </script>
 
 <!-- Tap-to-open is a convenience; the keyboard-accessible path is the Read button. -->
@@ -221,7 +223,11 @@
 			<p class="sr-only">Loading article…</p>
 		{:else}
 			<!-- Keep the preview scannable; Read article opens the complete text. -->
-			<p class="line-clamp-5 text-base leading-normal text-muted">{article.extract}</p>
+			{#if hook}
+				<p class="font-display text-lg leading-snug text-ink">{hook}</p>
+			{:else}
+				<p class="line-clamp-5 text-base leading-normal text-muted">{article.extract}</p>
+			{/if}
 		{/if}
 
 		{#if !pending}
@@ -250,6 +256,7 @@
 				</button>
 				<span class="card-action-tip" role="tooltip" id={`explore-help-${card.id}`}>Choose the next topic.</span>
 			</div>
+			<a href={`/graph?seed=${encodeURIComponent(article.title)}`} aria-label={`See ${article.title} on Atlas`} class="inline-flex min-h-11 items-center px-1 text-sm text-muted hover:text-ink">Atlas</a>
 			<div class="card-action card-action-end ml-auto">
 				<button
 					type="button"

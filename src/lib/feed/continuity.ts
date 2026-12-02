@@ -10,6 +10,9 @@ export function validTrail(value: unknown): TrailNode[] | null {
 	if (!value.every((node) => node && typeof node.id === 'string' && node.id.length <= 200 &&
 		typeof node.title === 'string' && node.title.length > 0 && node.title.length <= 500 &&
 		typeof node.fromTitle === 'string' && node.fromTitle.length <= 500 && relations.has(node.relation) &&
+		(node.because === undefined || (typeof node.because?.sentence === 'string' &&
+			node.because.sentence.length <= 420 && typeof node.because.anchor === 'string' &&
+			node.because.anchor.length > 0 && node.because.sentence.includes(node.because.anchor))) &&
 		typeof node.isDetour === 'boolean' && typeof node.seen === 'boolean')) return null;
 	return value as TrailNode[];
 }

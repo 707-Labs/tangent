@@ -233,7 +233,7 @@
 										src={result.thumbnail.source}
 										alt=""
 										loading="lazy"
-										class="size-9 shrink-0 rounded-lg object-cover"
+										class="size-9 shrink-0 rounded-lg object-cover object-top"
 									/>
 								{:else}
 									<span
@@ -369,7 +369,7 @@
 														src={pick.thumbnail.source}
 														alt=""
 														loading="lazy"
-														class="mt-0.5 size-12 shrink-0 rounded-lg object-cover"
+														class="mt-0.5 size-12 shrink-0 rounded-lg object-cover object-top"
 													/>
 												{/if}
 											</a>
@@ -392,7 +392,7 @@
 											src={pick.thumbnail.source}
 											alt=""
 											loading="lazy"
-											class="h-44 w-full object-cover sm:h-auto sm:w-52 sm:shrink-0"
+											class="h-44 w-full object-cover object-top sm:h-auto sm:w-52 sm:shrink-0"
 										/>
 									{/if}
 									<div class="flex min-w-0 flex-col gap-1.5 p-5">
@@ -427,7 +427,7 @@
 													src={pick.thumbnail.source}
 													alt=""
 													loading="lazy"
-													class="h-24 w-full object-cover"
+													class="h-24 w-full object-cover object-top"
 												/>
 											{:else}
 												<div

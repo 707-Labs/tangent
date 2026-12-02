@@ -81,6 +81,7 @@ export const POST: RequestHandler = async ({ request, setHeaders, platform }) =>
 			const relation: Relation = selection.surprised ? 'surprise' : selection.candidate.relation;
 			return json({
 				article: resolved.article,
+				because: selection.candidate.context,
 				surprised: selection.surprised,
 				relation,
 				runReset: selection.runReset,

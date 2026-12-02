@@ -6,6 +6,7 @@ import type { TasteId } from './taste';
 export type Relation = 'seed' | 'link' | 'related' | 'surprise' | 'dive';
 
 export interface Connection {
+	because?: Candidate['context'];
 	/** The title of the article we came from (empty for the seed). */
 	fromTitle: string;
 	relation: Relation;
@@ -46,6 +47,7 @@ export interface FeedCard {
 
 /** One node in the persistent trail. Healed detours are skipped when deriving the chain tip. */
 export interface TrailNode {
+	because?: Candidate['context'];
 	id: string;
 	title: string;
 	relation: Relation;
@@ -189,6 +191,7 @@ export interface NextRequest {
 
 /** `/api/next` response — the fully-resolved next card plus how it was chosen. */
 export interface NextResponse {
+	because?: Candidate['context'];
 	article: Article | null;
 	surprised: boolean;
 	relation: Relation;

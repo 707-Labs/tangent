@@ -696,7 +696,8 @@
 		{#key focus.title}
 		<aside class="map-overlay detail" class:connections-open={connectionsOpen} aria-label="Selected article">
 			<button type="button" class="detail-close" onclick={closeSelection} aria-label="Close selected article"><X size={18} /></button>
-			<p class="detail-region">Wikipedia article</p>
+			{#if focus.atlas}<p class="detail-region">{REGIONS.find((r) => r.id === focus.region)?.label} · {focus.neighbors.length} links</p>{/if}
+			{#if article?.thumbnail}<img src={article.thumbnail.source} alt="" class="float-right ml-3 mt-2 size-16 rounded-lg object-cover object-top" />{/if}
 			<h1>{focus.title}</h1>
 			<button type="button" class="connections-toggle" aria-expanded={connectionsOpen} aria-controls="map-next-connections" onclick={() => connectionsOpen = !connectionsOpen}>{connectionsOpen ? 'Hide connections' : `Connections (${connections.length})`}</button>
 			{#if article?.extract}<p class="summary">{article.extract}</p>

@@ -211,7 +211,9 @@ export function scoreCandidate(candidate: Candidate, ctx: EngineContext): number
 	// Prominence: links earlier in the article (lead section) are the real rabbit-hole
 	// connections. Exponential decay so the first handful get a strong, tapering boost.
 	const position = candidate.position ?? FEED.positionHalfLife;
-	score += FEED.positionWeight * Math.exp(-position / FEED.positionHalfLife);
+	const prominence = FEED.positionWeight * Math.exp(-position / FEED.positionHalfLife);
+	const genericOpening = ctx.stepIndex === 1 && candidate.relation === 'link' && specificity(candidate) < 0;
+	score += genericOpening ? prominence * 0.5 : prominence;
 	if (isSeedRestatement(candidate, ctx)) score += FEED.seedRestatementPenalty;
 
 	// Dampen politics, matching title + description + (when present) categories.

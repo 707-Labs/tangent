@@ -16,7 +16,6 @@
 	import ArticleReader from '$lib/components/ArticleReader.svelte';
 	import { provideCardJump } from '$lib/components/TrailHistory.svelte';
 	import SkeletonCard from '$lib/components/SkeletonCard.svelte';
-	import ActionHint from '$lib/components/ActionHint.svelte';
 
 	// Shallow history retains Kit's loaded page URL, which can differ from the
 	// address bar on a cross-route Back. The address bar identifies this tangent.
@@ -382,7 +381,6 @@
 	</div>
 {:else}
 	<div class="space-y-5">
-		<ActionHint />
 		{#each feed.cards as card (card.id)}
 			{@const sourceId = sourceIdByCard.get(card.id)}
 			{#if card.connection.relation === 'surprise' || card.drifted}

@@ -24,6 +24,8 @@
 
 	const isSurprise = $derived(connection.relation === 'surprise');
 	const isSeed = $derived(connection.relation === 'seed');
+	const receipt = $derived(connection.because);
+	const at = $derived(receipt?.sentence.indexOf(receipt.anchor) ?? -1);
 </script>
 
 <div
@@ -37,23 +39,23 @@
 			{#if onNavigate}
 				<!-- `inline` keeps the coarse-pointer 44px min-height (app.css) from
 				     inflating this in-line text button; it reads as a link, not a pill. -->
-				<!-- The source title is set in the display serif at reading size (Ben's
-				     Figma breadcrumb): the eyebrow whispers, the place you came from is
-				     part of the story. -->
 				<button
 					type="button"
 					onclick={onNavigate}
 					title="Jump to {connection.fromTitle}"
-					class="ml-1 inline font-display text-lg font-semibold tracking-tight text-ink
+					class="ml-1 inline text-xs font-medium text-ink
 						normal-case underline decoration-transparent underline-offset-2
 						transition-colors hover:text-accent hover:decoration-accent/60"
 					>{connection.fromTitle}</button
 				>
 			{:else}
-				<span class="ml-1 font-display text-lg font-semibold tracking-tight text-ink normal-case"
+				<span class="ml-1 text-xs font-medium text-ink normal-case"
 					>{connection.fromTitle}</span
 				>
 			{/if}
 		{/if}
 	</span>
 </div>
+{#if receipt && at >= 0}
+	<blockquote class="mt-2 border-l-2 border-accent/40 pl-3 text-sm leading-relaxed text-muted">“{receipt.sentence.slice(0, at)}<strong class="font-medium text-ink">{receipt.anchor}</strong>{receipt.sentence.slice(at + receipt.anchor.length)}”</blockquote>
+{/if}
