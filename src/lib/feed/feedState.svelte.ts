@@ -355,10 +355,10 @@ class FeedState {
 	/**
 	 * Reset from a stalled state and retry the prefetch buffer.
 	 */
-	retry(): void {
+	async retry(): Promise<void> {
 		if (this.status !== 'stalled') return;
 		this.status = 'ready';
-		void this.#refill();
+		await this.more();
 	}
 
 	/** User changed explicit taste steering; discard stale prefetched picks. */

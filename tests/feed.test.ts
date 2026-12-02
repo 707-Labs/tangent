@@ -74,6 +74,14 @@ describe('scoreCandidate', () => {
 	});
 
 	describe('signals', () => {
+		it('favors the fossil discovery over another calendar boundary on later automatic hops', () => {
+			const boundary = candidate({ title: 'Ordovician', position: 3, description: 'Second period of the Paleozoic Era' });
+			const discovery = candidate({ title: 'Lagerstätte', position: 15, description: 'Sedimentary deposit with exceptionally preserved fossils',
+				context: { sentence: 'The Cambrian has an unusually high proportion of lagerstätte deposits.', anchor: 'lagerstätte' } });
+			expect(scoreCandidate(discovery, context())).toBeGreaterThan(scoreCandidate(boundary, context()));
+			expect(scoreCandidate(boundary, context({ noSurprise: true }))).toBeGreaterThan(scoreCandidate(boundary, context()));
+		});
+
 		it('rewards a lead image', () => {
 			const withImage = scoreCandidate(candidate(), context());
 			const without = scoreCandidate(candidate({ thumbnail: null }), context());
@@ -386,17 +394,14 @@ describe('selectNext', () => {
 			expect(result?.candidate.title).toMatch(/^Lost article/);
 		});
 
-		it('breaks the session-first run at exactly runMinLength (guaranteed first tangent)', () => {
-			// runDepth === stepIndex means no boundary has occurred since the seed: the
-			// first run. It breaks with certainty so a first session reliably meets a
-			// tangent — the moment that shows what the product is.
+		it('lets a strong opening run continue past card three', () => {
 			const pool = [...neutralPool(FEED.topK), ...hookyTail(FEED.surpriseMinPool + 1)];
 			const ctx = context({
 				runDepth: FEED.runMinLength,
 				stepIndex: FEED.runMinLength,
 				rng: seq([0.999, 0])
 			});
-			expect(selectNext(pool, ctx)?.surprised).toBe(true);
+			expect(selectNext(pool, ctx)?.surprised).toBe(false);
 		});
 
 		it('never breaks when noSurprise is true (branch/dive steering)', () => {

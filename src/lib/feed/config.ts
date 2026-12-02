@@ -95,9 +95,7 @@ export const FEED = {
 	 * Break probability by cards past runMinLength: 45% at depth 3, 75% at 4,
 	 * certain at 5. The final 1 is the anti-orbit guarantee — coherence bonuses
 	 * strengthen gravity wells, so run termination must not be probabilistic
-	 * forever. The session's FIRST run breaks at exactly runMinLength instead
-	 * (probability 1), so a first session reliably meets a tangent at card 4 —
-	 * the moment that shows what the product is — rather than 45%-maybe.
+	 * forever.
 	 */
 	runBreakRamp: [0.45, 0.75, 1] as const,
 	/** Nudge against `related` fallbacks so genuine outbound links win ties. */

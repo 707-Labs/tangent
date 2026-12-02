@@ -44,6 +44,26 @@ describe('dive loading', () => {
 		}
 	});
 
+	it('retry reveals the next article even when the scroll sentinel stays visible', async () => {
+		vi.stubGlobal('$state', <T>(value: T) => value);
+		let online = false;
+		vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+			if (url.startsWith('/api/links?from=Seed')) {
+				return online ? Response.json({ candidates: [{ title: 'Neighbor', relation: 'link' }] })
+					: new Response('', { status: 502 });
+			}
+			if (url.startsWith('/api/links')) return Response.json({ candidates: [] });
+			const title = new URL(url, 'http://localhost').searchParams.get('title')!;
+			return Response.json({ article: article(title) });
+		}));
+		const { feed } = await import('../src/lib/feed/feedState.svelte');
+		await feed.start('Seed');
+		await vi.waitFor(() => expect(feed.status).toBe('stalled'));
+		online = true;
+		await feed.retry();
+		expect(feed.cards.map((card) => card.article.title)).toEqual(['Seed', 'Neighbor']);
+	});
+
 	it.each(['success', 'failure'] as const)('ignores a stale seed %s after a newer seed resolves', async (outcome) => {
 		vi.stubGlobal('$state', <T>(value: T) => value);
 		const stale = deferred<Response>();

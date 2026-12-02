@@ -282,3 +282,10 @@ it('keeps a quotation from the linked sentence, skips footnotes and leaves table
 	expect(parsed.get('Wreck')).toEqual({anchor: 'wreck', sentence: 'The wreck was found in 1901.'});
 	expect(parsed.get('Year')).toBeUndefined();
 });
+
+it('removes pronunciation clutter while keeping the quoted link in its sentence', () => {
+	const html = '<p>The Ordovician (<style>.IPA{font-size:100%}</style>/ɔːr/ or-&#8288;də) is a <a href="/wiki/System">geologic&#160;system</a>.</p>';
+	expect(extractLeadLinks(html, 'Ordovician').get('System')).toEqual({
+		anchor: 'geologic system', sentence: 'The Ordovician is a geologic system.'
+	});
+});

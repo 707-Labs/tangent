@@ -41,15 +41,11 @@ function pickWeighted(
  *
  * Zero until the run has served runMinLength cards, then the ramp — with 1 at the
  * end as the anti-orbit guarantee (coherence bonuses strengthen gravity wells, so
- * termination must not stay probabilistic forever). The session's FIRST run
- * (runDepth === stepIndex: no boundary has occurred since the seed) breaks at
- * exactly runMinLength, so a first session reliably meets a tangent at card 4 —
- * the moment that shows what the product is.
+ * termination must not stay probabilistic forever).
  */
 function breakProbability(ctx: EngineContext): number {
 	const past = ctx.runDepth - FEED.runMinLength;
 	if (past < 0) return 0;
-	if (ctx.runDepth === ctx.stepIndex) return 1;
 	return FEED.runBreakRamp[Math.min(past, FEED.runBreakRamp.length - 1)];
 }
 
