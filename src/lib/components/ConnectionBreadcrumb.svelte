@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Connection } from '$lib/feed/types';
+	import { readableQuote } from '$lib/wikipedia/quote';
 	import RelationIcon from './RelationIcon.svelte';
 
 	let {
@@ -24,7 +25,7 @@
 
 	const isSurprise = $derived(connection.relation === 'surprise');
 	const isSeed = $derived(connection.relation === 'seed');
-	const receipt = $derived(connection.because);
+	const receipt = $derived(readableQuote(connection.because));
 	const at = $derived(receipt?.sentence.indexOf(receipt.anchor) ?? -1);
 </script>
 
