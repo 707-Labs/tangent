@@ -1,3 +1,4 @@
+import { cardUrl } from './cardUrl';
 import { browser } from '$app/environment';
 import type { Article, Candidate } from '$lib/wikipedia/types';
 import type { Connection, EngineContext, FeedCard, FetchResult, Relation, TrailNode } from './types';
@@ -17,8 +18,7 @@ const REHYDRATE_BATCH = 4;
 
 async function fetchCardApi(title: string, immediate = false): Promise<FetchResult<Article>> {
 	try {
-		const imageMode = immediate ? '&image=summary' : '';
-		const res = await fetch(`/api/card?title=${encodeURIComponent(title)}${imageMode}`);
+		const res = await fetch(cardUrl(title, immediate));
 		if (!res.ok) return { ok: false, kind: 'network' };
 		const data = (await res.json()) as { article: Article | null };
 		if (!data.article) return { ok: false, kind: 'notfound' };
@@ -280,13 +280,13 @@ class FeedState {
 		for (let i = 0; i < restoreSlice.length; i += REHYDRATE_BATCH) {
 			if (this.#abortToken !== token) return false;
 			const batch = restoreSlice.slice(i, i + REHYDRATE_BATCH);
-			const results = await Promise.all(batch.map((node) => fetchCardApi(node.title)));
-
-			if (this.#abortToken !== token) return false;
-
+			// Start the batch together, but reveal its leading cards as soon as each
+			// is available, preserving the saved reading order.
+			const requests = batch.map((node) => fetchCardApi(node.title, true));
 			for (let j = 0; j < batch.length; j++) {
 				const node = batch[j];
-				const result = results[j];
+				const result = await requests[j];
+				if (this.#abortToken !== token) return false;
 				if (result.ok) {
 					const card = this.#cardFromNode(result.data, node);
 					this.cards = [...this.cards, card];

@@ -18,6 +18,7 @@
 	let {
 		card,
 		showImage = true,
+		firstInFeed = false,
 		onImageExhausted,
 		onBranch,
 		onRead,
@@ -27,6 +28,7 @@
 		card: FeedCard;
 		/** Repeated file imagery is omitted by the feed without changing article metadata. */
 		showImage?: boolean;
+		firstInFeed?: boolean;
 		onImageExhausted?: (cardId: string) => void;
 		onBranch: (card: FeedCard, title?: string) => Promise<void> | void;
 		onRead: (card: FeedCard) => void;
@@ -205,7 +207,7 @@
 
 		{#if showImage && !pending && image && !failedSources.includes(image.source)}
 			<figure class="flex w-full justify-center py-1">
-				<img src={image.source} alt="" loading="lazy" decoding="async"
+				<img src={image.source} alt="" loading={firstInFeed ? 'eager' : 'lazy'} fetchpriority={firstInFeed ? 'high' : 'auto'} decoding="async"
 					width={image.width > 0 ? image.width : undefined}
 					height={image.height > 0 ? image.height : undefined}
 					onerror={handleImageError}
