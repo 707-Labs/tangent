@@ -178,12 +178,18 @@ export function extractLeadLinks(html: string, title: string) {
 	// are reference plumbing, not rabbit-hole connections, so drop the apparatus (and the
 	// inline <sup> footnote markers) before collecting links.
 	const body = html
+		.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
 		.replace(/<ol\b[^>]*class="[^"]*\breferences\b[^"]*"[\s\S]*?<\/ol>/gi, '')
 		.replace(/<sup\b[^>]*class="[^"]*\breference\b[^"]*"[\s\S]*?<\/sup>/gi, '');
 
 	const ordered = new Map<string, Candidate['context']>();
 	const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
 	const textOf = (fragment: string) => fragment.replace(/<[^>]*>/g, '')
+		.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, code: string) => {
+			const point = code[0].toLowerCase() === 'x' ? parseInt(code.slice(1), 16) : Number(code);
+			return point <= 0x10ffff ? String.fromCodePoint(point) : '';
+		})
+		.replace(/[\u200b\u2060]/g, '')
 		.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, key: string) =>
 			({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' })[key] ?? '');
 	const anchors = /<a\b[^>]*?\shref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -196,7 +202,7 @@ export function extractLeadLinks(html: string, title: string) {
 			const offset = textOf(paragraph.slice(0, match.index)).length;
 			const anchor = textOf(match[2]).replace(/\s+/g, ' ').trim();
 			const sentence = sentences.find((s) => s.index <= offset && offset < s.index + s.segment.length)
-				?.segment.replace(/\s+/g, ' ').trim();
+				?.segment.replace(/\s*\(\s*\/[^()/]+\/[^()]*\)/g, '').replace(/\s+/g, ' ').trim();
 			ordered.set(linked, sentence && anchor && sentence.includes(anchor) && sentence.length <= 420 ? { anchor, sentence } : undefined);
 		}
 	}

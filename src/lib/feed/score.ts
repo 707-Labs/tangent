@@ -99,6 +99,19 @@ export function specificity(candidate: Candidate): number {
 	return s;
 }
 
+// An adjacent interval or unit can be a useful manual link. As an automatic
+// step it often repeats the previous card's definition or date boundaries.
+const TIME_DIVISION = /^(?:(?:first|second|third|fourth|fifth|sixth|seventh|eighth|last|earliest|latest|final|current|middle|early|late|oldest|youngest|and)[ ,–-]+)+(?:geologic(?:al)? )?(?:age|stage|epoch|period|era|eon)\b/i;
+const GLOSSARY = /^(?:system (?:that relates|of classification)|sequence of rock layers laid down|term (?:used|for|denoting)|unit of (?:time|measurement)|taxonomic rank)\b/i;
+
+function automaticLinkAdjustment(candidate: Candidate): number {
+	const description = candidate.description ?? '';
+	if (TIME_DIVISION.test(description) || GLOSSARY.test(description)) return -3;
+	// Prose supplies a reason to follow this link. Table/navbox neighbours
+	// remain available when a page offers few grounded alternatives.
+	return candidate.context ? 0.8 : 0;
+}
+
 /** Unique shared members between a candidate's token set and a run accumulation. */
 function sharedCount(tokens: Iterable<string>, run: Set<string>): number {
 	let shared = 0;
@@ -192,6 +205,9 @@ export function scoreCandidate(candidate: Candidate, ctx: EngineContext): number
 	}
 
 	let score = FEED.base;
+	if (!ctx.noSurprise && candidate.relation === 'link') {
+		score += automaticLinkAdjustment(candidate) / (1 + relevance);
+	}
 	// tanh(x/2) softens the squash: one matched token gives ~0.46 of max instead of 0.76
 	// so moderate interest doesn't immediately dominate the score.
 	score += FEED.relevanceWeight * Math.tanh(relevance / 2);
